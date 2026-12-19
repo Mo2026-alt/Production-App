@@ -19,11 +19,11 @@ button{width:100%;border:0;border-radius:12px;padding:14px;font-size:17px;font-w
 <h1>تطبيق الإنتاج<br><span style="font-size:16px;color:#f0cd6e">Production App</span></h1>
 <p class="sub">Secondary Packaging · Al Fakher</p>
 <div class="card">
-  <div class="off" id="off">⚠️ لا يمكن الوصول إلى خادم الإنتاج. تأكد أنك متصل بشبكة واي فاي المصنع.<br>Can't reach the production server. Make sure you are on the plant Wi-Fi.</div>
+  <div class="off" id="off">⚠️ لا يمكن الوصول إلى خادم الإنتاج. ربما تغيّر الرابط — اطلب الرابط الجديد من المشرف.<br>Can't reach the production server. The link may have changed — ask your supervisor for the new one.</div>
   <div id="retryBox" style="display:none"><button class="b1" onclick="Android.retry()">↻ إعادة المحاولة · Retry</button><button class="b2" onclick="showForm()">⚙️ تغيير العنوان · Change address</button></div>
   <div id="form">
-    <label>عنوان الخادم (اسأل المشرف)<br>Server address (ask your supervisor)</label>
-    <input id="addr" placeholder="192.168.1.50" inputmode="url" autocomplete="off">
+    <label>عنوان الخادم أو الرابط (اسأل المشرف)<br>Server address or link (ask your supervisor)</label>
+    <input id="addr" placeholder="xxxx.trycloudflare.com" inputmode="url" autocomplete="off">
     <button class="b1" onclick="go()">دخول · Connect</button>
   </div>
 </div>

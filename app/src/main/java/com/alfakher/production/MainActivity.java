@@ -66,12 +66,16 @@ public class MainActivity extends Activity {
     static String normalize(String a) {
         a = a.trim().replace(" ", "");
         if (a.isEmpty()) return "";
-        if (!a.startsWith("http://") && !a.startsWith("https://")) a = "http://" + a;
-        Uri u = Uri.parse(a);
+        boolean hasScheme = a.startsWith("http://") || a.startsWith("https://");
+        String probe = hasScheme ? a : "http://" + a;
+        Uri u = Uri.parse(probe);
         String host = u.getHost();
-        if (host == null) return "";
-        int port = u.getPort() == -1 ? 8090 : u.getPort();
-        return u.getScheme() + "://" + host + ":" + port + "/";
+        if (host == null || host.isEmpty()) return "";
+        boolean isIp = host.matches("[0-9.]+") || host.equals("localhost");
+        String scheme = hasScheme ? u.getScheme() : (isIp ? "http" : "https");
+        int port = u.getPort();
+        if (port == -1 && isIp) port = 8090;
+        return scheme + "://" + host + (port == -1 ? "" : ":" + port) + "/";
     }
 
     class Bridge {
