@@ -1,0 +1,85 @@
+package com.alfakher.production;
+
+// Checks the production PC for a new alert and rings + vibrates the phone.
+// Author: Mustafa Khattar - Secondary Packaging
+
+import android.app.AlarmManager;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.media.AudioAttributes;
+import android.media.RingtoneManager;
+import android.os.Build;
+import android.os.SystemClock;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import org.json.JSONObject;
+
+public class AlertReceiver extends BroadcastReceiver {
+    static final String CHANNEL = "prod_alerts_v1";
+
+    @Override
+    public void onReceive(final Context ctx, Intent intent) {
+        if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) { schedule(ctx); return; }
+        final PendingResult pr = goAsync();
+        new Thread(new Runnable() { public void run() {
+            try { check(ctx); } catch (Exception e) { } finally { pr.finish(); }
+        } }).start();
+    }
+
+    static void schedule(Context ctx) {
+        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+        PendingIntent pi = PendingIntent.getBroadcast(ctx, 1, new Intent(ctx, AlertReceiver.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        am.setInexactRepeating(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + 60000, AlarmManager.INTERVAL_FIFTEEN_MINUTES, pi);
+    }
+
+    static void check(Context ctx) throws Exception {
+        SharedPreferences p = ctx.getSharedPreferences("prodapp", Context.MODE_PRIVATE);
+        String server = p.getString("server", "");
+        if (server.isEmpty()) return;
+        HttpURLConnection c = (HttpURLConnection) new URL(server + "api/latest-alert").openConnection();
+        c.setConnectTimeout(15000); c.setReadTimeout(15000);
+        if (c.getResponseCode() != 200) return;
+        BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"));
+        StringBuilder sb = new StringBuilder(); String line; while ((line = r.readLine()) != null) sb.append(line); r.close();
+        JSONObject o = new JSONObject(sb.toString());
+        String title = o.optString("title_ar", "");
+        if (title.isEmpty()) title = o.optString("title_en", "");
+        handle(ctx, o.optString("key", ""), title, o.optString("text_ar", "") + "\n" + o.optString("text_en", ""));
+    }
+
+    // shows the alert once per new key; the first key ever seen is only remembered (no old alerts on install)
+    static synchronized void handle(Context ctx, String key, String title, String text) {
+        if (key == null || key.isEmpty()) return;
+        SharedPreferences p = ctx.getSharedPreferences("prodapp", Context.MODE_PRIVATE);
+        String last = p.getString("last_alert", "");
+        if (key.equals(last)) return;
+        p.edit().putString("last_alert", key).apply();
+        if (last.isEmpty()) return;
+        notifyNow(ctx, title, text);
+    }
+
+    static void notifyNow(Context ctx, String title, String text) {
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        long[] vib = new long[]{0, 500, 200, 500, 200, 800};
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationChannel ch = new NotificationChannel(CHANNEL, "تنبيهات الإنتاج · Production alerts", NotificationManager.IMPORTANCE_HIGH);
+            ch.enableVibration(true); ch.setVibrationPattern(vib);
+            ch.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build());
+            nm.createNotificationChannel(ch);
+        }
+        PendingIntent open = PendingIntent.getActivity(ctx, 2, new Intent(ctx, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(ctx, CHANNEL) : new Notification.Builder(ctx);
+        b.setSmallIcon(android.R.drawable.stat_notify_chat).setContentTitle("📢 " + title).setContentText(text)
+         .setStyle(new Notification.BigTextStyle().bigText(text)).setAutoCancel(true).setContentIntent(open);
+        if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_HIGH).setVibrate(vib).setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION));
+        nm.notify((int) (System.currentTimeMillis() % 100000), b.build());
+    }
+}

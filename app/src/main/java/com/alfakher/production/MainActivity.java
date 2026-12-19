@@ -51,6 +51,9 @@ public class MainActivity extends Activity {
                 return false;
             }
         });
+        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 7);
+        AlertReceiver.schedule(this);
         String server = prefs.getString("server", "");
         if (b != null) web.restoreState(b);
         else web.loadUrl(server.isEmpty() ? SETUP : server);
@@ -99,6 +102,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void changeServer() {
             runOnUiThread(new Runnable() { public void run() { web.loadUrl(SETUP + "?change=1"); } });
         }
-        @JavascriptInterface public String version() { return "1.0"; }
+        @JavascriptInterface public String version() { return "1.4"; }
+        @JavascriptInterface public void newAlert(String key, String title, String text) { AlertReceiver.handle(MainActivity.this, key, title, text); }
     }
 }
