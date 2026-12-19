@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Production App</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0f1115;color:#eef0f4;font-family:"Segoe UI",Tahoma,Arial,sans-serif;min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:28px}
+.logo{width:84px;height:84px;border-radius:22px;background:linear-gradient(135deg,#f0cd6e,#8a6512);display:grid;place-items:center;font-weight:800;color:#111;font-size:34px;margin:0 auto 18px}
+h1{text-align:center;font-size:24px}
+.sub{text-align:center;color:#9aa3b2;font-size:14px;margin:6px 0 26px}
+.card{background:#181b22;border:1px solid #2a2f3a;border-radius:18px;padding:18px}
+.off{background:#3b1414;color:#ef9a9a;border-radius:12px;padding:12px;font-size:14px;line-height:1.7;margin-bottom:14px;display:none}
+label{display:block;color:#9aa3b2;font-size:13px;margin-bottom:8px;line-height:1.6}
+input{width:100%;background:#0b0d11;border:1px solid #2a2f3a;color:#fff;border-radius:12px;padding:14px;font-size:20px;direction:ltr;text-align:center;letter-spacing:1px}
+button{width:100%;border:0;border-radius:12px;padding:14px;font-size:17px;font-weight:700;margin-top:12px;font-family:inherit}
+.b1{background:#d4a73a;color:#111}.b2{background:#1f232c;color:#f0cd6e;border:1px solid #2a2f3a}
+.foot{text-align:center;color:#5d6575;font-size:11px;margin-top:24px}
+</style></head><body>
+<div class="logo">AF</div>
+<h1>تطبيق الإنتاج<br><span style="font-size:16px;color:#f0cd6e">Production App</span></h1>
+<p class="sub">Secondary Packaging · Al Fakher</p>
+<div class="card">
+  <div class="off" id="off">⚠️ لا يمكن الوصول إلى خادم الإنتاج. تأكد أنك متصل بشبكة واي فاي المصنع.<br>Can't reach the production server. Make sure you are on the plant Wi-Fi.</div>
+  <div id="retryBox" style="display:none"><button class="b1" onclick="Android.retry()">↻ إعادة المحاولة · Retry</button><button class="b2" onclick="showForm()">⚙️ تغيير العنوان · Change address</button></div>
+  <div id="form">
+    <label>عنوان الخادم (اسأل المشرف)<br>Server address (ask your supervisor)</label>
+    <input id="addr" placeholder="192.168.1.50" inputmode="url" autocomplete="off">
+    <button class="b1" onclick="go()">دخول · Connect</button>
+  </div>
+</div>
+<p class="foot">Al Fakher Production App · Mustafa Khattar</p>
+<script>
+var q=location.search, cur=(window.Android&&Android.getServer())||"";
+var a=document.getElementById("addr"); a.value=cur.replace(/^https?:\/\//,"").replace(/:8090\/?$/,"").replace(/\/$/,"");
+function showForm(){document.getElementById("retryBox").style.display="none";document.getElementById("form").style.display="block";a.focus();}
+function go(){ if(a.value.trim()) Android.saveServer(a.value); }
+a.onkeydown=function(e){ if(e.key==="Enter") go(); };
+if(q.indexOf("offline=1")>-1){ document.getElementById("off").style.display="block"; if(cur){ document.getElementById("retryBox").style.display="block"; document.getElementById("form").style.display="none"; } }
+</script>
+</body></html>

@@ -1,0 +1,94 @@
+package com.alfakher.production;
+
+// Al Fakher Production App - Android shell
+// Author: Mustafa Khattar - Secondary Packaging
+// Opens the Production App served from the production PC on the plant Wi-Fi.
+
+import android.app.Activity;
+import android.content.SharedPreferences;
+import android.net.Uri;
+import android.os.Bundle;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+public class MainActivity extends Activity {
+    private WebView web;
+    private SharedPreferences prefs;
+    private static final String SETUP = "file:///android_asset/setup.html";
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        prefs = getSharedPreferences("prodapp", MODE_PRIVATE);
+        web = new WebView(this);
+        web.setBackgroundColor(0xFF0F1115);
+        setContentView(web);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        s.setAllowFileAccess(true);
+        web.addJavascriptInterface(new Bridge(), "Android");
+        web.setWebChromeClient(new WebChromeClient());
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
+                if (req.isForMainFrame()) v.loadUrl(SETUP + "?offline=1");
+            }
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
+                return false;
+            }
+        });
+        String server = prefs.getString("server", "");
+        if (b != null) web.restoreState(b);
+        else web.loadUrl(server.isEmpty() ? SETUP : server);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        web.saveState(out);
+    }
+
+    @Override
+    public void onBackPressed() {
+        String cu = web.getUrl();
+        if (web.canGoBack() && cu != null && !cu.startsWith(SETUP)) web.goBack();
+        else super.onBackPressed();
+    }
+
+    static String normalize(String a) {
+        a = a.trim().replace(" ", "");
+        if (a.isEmpty()) return "";
+        if (!a.startsWith("http://") && !a.startsWith("https://")) a = "http://" + a;
+        Uri u = Uri.parse(a);
+        String host = u.getHost();
+        if (host == null) return "";
+        int port = u.getPort() == -1 ? 8090 : u.getPort();
+        return u.getScheme() + "://" + host + ":" + port + "/";
+    }
+
+    class Bridge {
+        @JavascriptInterface public String getServer() { return prefs.getString("server", ""); }
+        @JavascriptInterface public void saveServer(final String addr) {
+            final String url = normalize(addr);
+            if (url.isEmpty()) return;
+            prefs.edit().putString("server", url).apply();
+            runOnUiThread(new Runnable() { public void run() { web.loadUrl(url); } });
+        }
+        @JavascriptInterface public void retry() {
+            final String url = prefs.getString("server", "");
+            runOnUiThread(new Runnable() { public void run() { web.loadUrl(url.isEmpty() ? SETUP : url); } });
+        }
+        @JavascriptInterface public void changeServer() {
+            runOnUiThread(new Runnable() { public void run() { web.loadUrl(SETUP + "?change=1"); } });
+        }
+        @JavascriptInterface public String version() { return "1.0"; }
+    }
+}
