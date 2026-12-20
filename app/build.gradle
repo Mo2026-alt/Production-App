@@ -6,9 +6,23 @@ android {
         applicationId "com.alfakher.production"
         minSdk 24
         targetSdk 34
-        versionCode 6
-        versionName "1.5"
+        versionCode 7
+        versionName "1.6"
     }
-    buildTypes { release { minifyEnabled false } }
+    // Permanent signing key (from GitHub secrets) so every new APK installs over the old one.
+    def ksPass = System.getenv("KEYSTORE_PASS")
+    def ksFile = file("${rootDir}/keystore.jks")
+    signingConfigs {
+        fixed {
+            storeFile ksFile
+            storePassword ksPass
+            keyAlias "prodapp"
+            keyPassword ksPass
+        }
+    }
+    buildTypes {
+        debug { if (ksPass && ksFile.exists()) { signingConfig signingConfigs.fixed } }
+        release { minifyEnabled false; if (ksPass && ksFile.exists()) { signingConfig signingConfigs.fixed } }
+    }
     compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
 }

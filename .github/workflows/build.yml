@@ -14,8 +14,16 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
       - run: chmod +x gradlew
-      - run: ./gradlew assembleDebug --no-daemon
+      - name: Build APK (signed with the permanent key from the repo secrets)
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then echo "$KEYSTORE_B64" | base64 -d > keystore.jks; else echo "::warning::KEYSTORE_B64 secret missing - temporary key used"; fi
+          ./gradlew assembleDebug --no-daemon
+          rm -f keystore.jks
       - uses: actions/upload-artifact@v4
         with:
           name: ProductionApp-APK
