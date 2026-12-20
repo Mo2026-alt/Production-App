@@ -54,9 +54,23 @@ public class MainActivity extends Activity {
         if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 7);
         AlertReceiver.schedule(this);
+        AlertService.start(this);
+        askBatteryOnce();
         String server = prefs.getString("server", "");
         if (b != null) web.restoreState(b);
         else web.loadUrl(server.isEmpty() ? SETUP : server);
+    }
+
+    // Ask once to let the app run in the background, so alerts can ring when the app is closed
+    private void askBatteryOnce() {
+        try {
+            android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+            if (pm.isIgnoringBatteryOptimizations(getPackageName()) || prefs.getBoolean("asked_battery", false)) return;
+            prefs.edit().putBoolean("asked_battery", true).apply();
+            android.content.Intent i = new android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+            i.setData(android.net.Uri.parse("package:" + getPackageName()));
+            startActivity(i);
+        } catch (Exception e) { }
     }
 
     @Override
@@ -102,7 +116,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void changeServer() {
             runOnUiThread(new Runnable() { public void run() { web.loadUrl(SETUP + "?change=1"); } });
         }
-        @JavascriptInterface public String version() { return "1.4"; }
+        @JavascriptInterface public String version() { return "1.5"; }
         @JavascriptInterface public void newAlert(String key, String title, String text) { AlertReceiver.handle(MainActivity.this, key, title, text); }
     }
 }

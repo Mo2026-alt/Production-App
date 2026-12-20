@@ -27,7 +27,7 @@ public class AlertReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(final Context ctx, Intent intent) {
-        if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) { schedule(ctx); return; }
+        if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) { schedule(ctx); AlertService.start(ctx); return; }
         final PendingResult pr = goAsync();
         new Thread(new Runnable() { public void run() {
             try { check(ctx); } catch (Exception e) { } finally { pr.finish(); }
