@@ -118,7 +118,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void changeServer() {
             runOnUiThread(new Runnable() { public void run() { web.loadUrl(SETUP + "?change=1"); } });
         }
-        @JavascriptInterface public String version() { return "1.7"; }
+        @JavascriptInterface public String version() { return "1.8"; }
+        @JavascriptInterface public void setUser(String pin) { prefs.edit().putString("user_pin", pin == null ? "" : pin).remove("last_batch").apply(); }
         @JavascriptInterface public void newAlert(String key, String title, String text) { AlertReceiver.handle(MainActivity.this, key, title, text); }
     }
 }

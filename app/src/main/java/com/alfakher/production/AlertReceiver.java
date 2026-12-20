@@ -44,7 +44,9 @@ public class AlertReceiver extends BroadcastReceiver {
         SharedPreferences p = ctx.getSharedPreferences("prodapp", Context.MODE_PRIVATE);
         String server = p.getString("server", "");
         if (server.isEmpty()) return;
-        HttpURLConnection c = (HttpURLConnection) new URL(server + "api/latest-alert").openConnection();
+        String user = p.getString("user_pin", "");
+        String q = user.isEmpty() ? "" : "?k=" + java.net.URLEncoder.encode(user, "UTF-8");
+        HttpURLConnection c = (HttpURLConnection) new URL(server + "api/latest-alert" + q).openConnection();
         c.setConnectTimeout(15000); c.setReadTimeout(15000);
         if (c.getResponseCode() != 200) return;
         BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"));
@@ -53,15 +55,19 @@ public class AlertReceiver extends BroadcastReceiver {
         String title = o.optString("title_ar", "");
         if (title.isEmpty()) title = o.optString("title_en", "");
         handle(ctx, o.optString("key", ""), title, o.optString("text_ar", "") + "\n" + o.optString("text_en", ""));
+        // personal channel: batch requests for Quality, answers for the foreman who asked
+        handleKey(ctx, "last_batch", o.optString("bkey", ""), o.optString("btitle", ""), o.optString("btext", ""));
     }
 
     // shows the alert once per new key; the first key ever seen is only remembered (no old alerts on install)
-    static synchronized void handle(Context ctx, String key, String title, String text) {
+    static void handle(Context ctx, String key, String title, String text) { handleKey(ctx, "last_alert", key, "📢 " + title, text); }
+
+    static synchronized void handleKey(Context ctx, String pref, String key, String title, String text) {
         if (key == null || key.isEmpty()) return;
         SharedPreferences p = ctx.getSharedPreferences("prodapp", Context.MODE_PRIVATE);
-        String last = p.getString("last_alert", "");
+        String last = p.getString(pref, "");
         if (key.equals(last)) return;
-        p.edit().putString("last_alert", key).apply();
+        p.edit().putString(pref, key).apply();
         if (last.isEmpty()) return;
         notifyNow(ctx, title, text);
     }
@@ -77,7 +83,7 @@ public class AlertReceiver extends BroadcastReceiver {
         }
         PendingIntent open = PendingIntent.getActivity(ctx, 2, new Intent(ctx, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(ctx, CHANNEL) : new Notification.Builder(ctx);
-        b.setSmallIcon(android.R.drawable.stat_notify_chat).setContentTitle("📢 " + title).setContentText(text)
+        b.setSmallIcon(android.R.drawable.stat_notify_chat).setContentTitle(title).setContentText(text)
          .setStyle(new Notification.BigTextStyle().bigText(text)).setAutoCancel(true).setContentIntent(open);
         if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_HIGH).setVibrate(vib).setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION));
         nm.notify((int) (System.currentTimeMillis() % 100000), b.build());
