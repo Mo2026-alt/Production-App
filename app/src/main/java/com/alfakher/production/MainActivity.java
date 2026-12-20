@@ -25,6 +25,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        // Block screenshots and screen recording inside the app (also hides it in the recent-apps preview)
+        getWindow().setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE, android.view.WindowManager.LayoutParams.FLAG_SECURE);
         prefs = getSharedPreferences("prodapp", MODE_PRIVATE);
         web = new WebView(this);
         web.setBackgroundColor(0xFF0F1115);
@@ -116,7 +118,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void changeServer() {
             runOnUiThread(new Runnable() { public void run() { web.loadUrl(SETUP + "?change=1"); } });
         }
-        @JavascriptInterface public String version() { return "1.5"; }
+        @JavascriptInterface public String version() { return "1.7"; }
         @JavascriptInterface public void newAlert(String key, String title, String text) { AlertReceiver.handle(MainActivity.this, key, title, text); }
     }
 }
