@@ -41,12 +41,12 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
-                if (req.isForMainFrame()) v.loadUrl(SETUP + "?offline=1");
+                if (req.isForMainFrame()) followLinkOr(SETUP + "?offline=1");
             }
             @Override
             public void onReceivedHttpError(WebView v, WebResourceRequest req, WebResourceResponse res) {
                 // Cloudflare 1033/502/530 when the PC link is down -> show our own screen
-                if (req.isForMainFrame() && res.getStatusCode() >= 500) v.loadUrl(SETUP + "?offline=1");
+                if (req.isForMainFrame() && res.getStatusCode() >= 500) followLinkOr(SETUP + "?offline=1");
             }
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
@@ -61,6 +61,25 @@ public class MainActivity extends Activity {
         String server = prefs.getString("server", "");
         if (b != null) web.restoreState(b);
         else web.loadUrl(server.isEmpty() ? SETUP : server);
+        // PC link may have changed after a restart: read the note and move there by itself
+        new Thread(new Runnable() { public void run() {
+            final String n = LinkFinder.update(MainActivity.this);
+            if (n != null) runOnUiThread(new Runnable() { public void run() { web.loadUrl(n); } });
+        } }).start();
+    }
+
+    private volatile boolean following = false;
+    /** Old link failed: try the latest link from the PC's note; if none is newer, show fallback. */
+    void followLinkOr(final String fallback) {
+        if (following) { web.loadUrl(fallback); return; }
+        following = true;
+        new Thread(new Runnable() { public void run() {
+            final String n = LinkFinder.update(MainActivity.this);
+            runOnUiThread(new Runnable() { public void run() {
+                following = false;
+                web.loadUrl(n != null ? n : fallback);
+            } });
+        } }).start();
     }
 
     // Ask once to let the app run in the background, so alerts can ring when the app is closed

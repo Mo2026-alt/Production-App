@@ -40,6 +40,14 @@ public class AlertReceiver extends BroadcastReceiver {
         am.setInexactRepeating(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + 60000, AlarmManager.INTERVAL_FIFTEEN_MINUTES, pi);
     }
 
+    /** The PC link stopped working: read its latest link from the note (at most every 5 minutes). */
+    static void followLink(Context ctx, SharedPreferences p) {
+        long now = System.currentTimeMillis();
+        if (now - p.getLong("last_link_check", 0) < 5 * 60 * 1000) return;
+        p.edit().putLong("last_link_check", now).apply();
+        LinkFinder.update(ctx);
+    }
+
     static void check(Context ctx) throws Exception {
         SharedPreferences p = ctx.getSharedPreferences("prodapp", Context.MODE_PRIVATE);
         String server = p.getString("server", "");
@@ -48,7 +56,9 @@ public class AlertReceiver extends BroadcastReceiver {
         String q = user.isEmpty() ? "" : "?k=" + java.net.URLEncoder.encode(user, "UTF-8");
         HttpURLConnection c = (HttpURLConnection) new URL(server + "api/latest-alert" + q).openConnection();
         c.setConnectTimeout(15000); c.setReadTimeout(15000);
-        if (c.getResponseCode() != 200) return;
+        int code;
+        try { code = c.getResponseCode(); } catch (Exception e) { followLink(ctx, p); throw e; }
+        if (code != 200) { if (code >= 500) followLink(ctx, p); return; }
         BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"));
         StringBuilder sb = new StringBuilder(); String line; while ((line = r.readLine()) != null) sb.append(line); r.close();
         JSONObject o = new JSONObject(sb.toString());
