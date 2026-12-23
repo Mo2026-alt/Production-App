@@ -213,8 +213,12 @@ public class MainActivity extends Activity {
             runOnUiThread(new Runnable() { public void run() { web.loadUrl(url); } });
         }
         @JavascriptInterface public void retry() {
-            final String url = prefs.getString("server", "");
-            runOnUiThread(new Runnable() { public void run() { web.loadUrl(url.isEmpty() ? SETUP : url); } });
+            // check the PC's newest link first, then try again
+            new Thread(new Runnable() { public void run() {
+                LinkFinder.update(MainActivity.this);
+                final String url = prefs.getString("server", "");
+                runOnUiThread(new Runnable() { public void run() { web.loadUrl(url.isEmpty() ? SETUP : url); } });
+            } }).start();
         }
         @JavascriptInterface public void changeServer() {
             runOnUiThread(new Runnable() { public void run() { web.loadUrl(SETUP + "?change=1"); } });

@@ -19,7 +19,7 @@ button{width:100%;border:0;border-radius:12px;padding:14px;font-size:17px;font-w
 <h1>تطبيق الإنتاج<br><span style="font-size:16px;color:#f0cd6e">Production App</span></h1>
 <p class="sub">Secondary Packaging · Al Fakher</p>
 <div class="card">
-  <div class="off" id="off">⚠️ لا يمكن الوصول إلى خادم الإنتاج. ربما تغيّر الرابط — اطلب الرابط الجديد من المشرف.<br>Can't reach the production server. The link may have changed — ask your supervisor for the new one.</div>
+  <div class="off" id="off">⏳ جاري الاتصال بكمبيوتر الإنتاج… التطبيق يبحث عن الرابط الجديد ويعيد المحاولة تلقائياً.<br>Connecting to the production PC… the app finds the new link and retries by itself.<br><span id="cd" style="opacity:.75;font-size:13px"></span></div>
   <div id="retryBox" style="display:none"><button class="b1" onclick="Android.retry()">↻ إعادة المحاولة · Retry</button><button class="b2" onclick="showForm()">⚙️ تغيير العنوان · Change address</button></div>
   <div id="form">
     <label>عنوان الخادم أو الرابط (اسأل المشرف)<br>Server address or link (ask your supervisor)</label>
@@ -34,6 +34,8 @@ var a=document.getElementById("addr"); a.value=cur.replace(/^https?:\/\//,"").re
 function showForm(){document.getElementById("retryBox").style.display="none";document.getElementById("form").style.display="block";a.focus();}
 function go(){ if(a.value.trim()) Android.saveServer(a.value); }
 a.onkeydown=function(e){ if(e.key==="Enter") go(); };
-if(q.indexOf("offline=1")>-1){ document.getElementById("off").style.display="block"; if(cur){ document.getElementById("retryBox").style.display="block"; document.getElementById("form").style.display="none"; } }
+if(q.indexOf("offline=1")>-1){ document.getElementById("off").style.display="block"; if(cur){ document.getElementById("retryBox").style.display="block"; document.getElementById("form").style.display="none";
+  // retry by itself every 15 s (the app reads the newest PC link each time)
+  var n=15, cd=document.getElementById("cd"); setInterval(function(){ n--; if(n<=0){ n=15; Android.retry(); } cd.textContent="↻ "+n+" s"; },1000); } }
 </script>
 </body></html>
