@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>تطبيق الإنتاج | Production App</title>
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Production App">
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f1115;color:#eef0f4;font-family:"Segoe UI",Tahoma,Arial,sans-serif;text-align:center}
+.box{padding:28px;max-width:360px}img{width:84px;height:84px;border-radius:20px}
+h1{font-size:20px;margin:14px 0 4px;color:#e2b04a}p{color:#b9c0cc;margin:6px 0;line-height:1.6}
+.sp{width:34px;height:34px;border:4px solid #333;border-top-color:#e2b04a;border-radius:50%;margin:18px auto;animation:r 1s linear infinite}@keyframes r{to{transform:rotate(360deg)}}
+button{background:#e2b04a;color:#111;border:0;border-radius:12px;padding:11px 18px;font:inherit;font-weight:700;margin-top:10px;cursor:pointer}
+small{color:#6b7280;display:block;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="box">
+  <img src="icon-192.png" alt="">
+  <h1>تطبيق الإنتاج · Production App</h1>
+  <div class="sp" id="sp"></div>
+  <p id="msg">جاري الاتصال بكمبيوتر الإنتاج…<br>Connecting to the production PC…</p>
+  <button id="again" style="display:none" onclick="go()">إعادة المحاولة · Try again</button>
+  <small>Al Fakher · Secondary Packaging · Mustafa Khattar</small>
+</div>
+<script>
+// Always forwards to the current link of the production PC (the PC updates it after every restart).
+const NOTE = "https://gist.githubusercontent.com/Mo2026-alt/99ffce59c14f5aa423dc4a0208717480/raw/prodapp-link.txt";
+async function go(){
+  document.getElementById("sp").style.display="block"; document.getElementById("again").style.display="none";
+  try{
+    const r = await fetch(NOTE + "?t=" + Date.now(), { cache: "no-store" });
+    const link = (await r.text()).trim();
+    if (/^https:\/\/[a-z0-9-]+\.trycloudflare\.com\/?$/.test(link)) { location.replace(link + location.hash); return; }
+    throw new Error("bad link");
+  }catch(e){
+    document.getElementById("sp").style.display="none"; document.getElementById("again").style.display="inline-block";
+    document.getElementById("msg").innerHTML = "تعذر الاتصال — تأكد من الإنترنت<br>Could not connect — check the internet";
+  }
+}
+go();
+</script>
+</body>
+</html>
