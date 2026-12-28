@@ -51,7 +51,9 @@ public class AlertService extends Service {
                 while (running) {
                     PowerManager.WakeLock wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "prodapp:check");
                     try { wl.acquire(20000); AlertReceiver.check(AlertService.this); } catch (Exception e) { } finally { try { if (wl.isHeld()) wl.release(); } catch (Exception e) { } }
-                    try { Thread.sleep(60000); } catch (InterruptedException e) { break; }
+                    int sec = getSharedPreferences("prodapp", MODE_PRIVATE).getInt("poll_s", 60);
+                    if (SirenService.on) sec = Math.min(sec, 15);
+                    try { Thread.sleep(sec * 1000L); } catch (InterruptedException e) { break; }
                 }
             } });
             worker.start();

@@ -9,6 +9,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <queries>
         <intent><action android:name="android.media.action.IMAGE_CAPTURE" /></intent>
     </queries>
@@ -31,6 +33,9 @@
         </activity>
         <service android:name=".AlertService" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Checks the plant production server for new safety and discipline alerts" />
+        </service>
+        <service android:name=".SirenService" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Plays the safety siren until the safety officer answers the incident" />
         </service>
         <provider android:name=".PhotoProvider" android:authorities="com.alfakher.production.photos"
             android:exported="false" android:grantUriPermissions="true" />

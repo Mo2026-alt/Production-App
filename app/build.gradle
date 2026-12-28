@@ -6,8 +6,8 @@ android {
         applicationId "com.alfakher.production"
         minSdk 24
         targetSdk 34
-        versionCode 13
-        versionName "1.12"
+        versionCode 14
+        versionName "1.13"
     }
     // Permanent signing key (from GitHub secrets) so every new APK installs over the old one.
     def ksPass = System.getenv("KEYSTORE_PASS")

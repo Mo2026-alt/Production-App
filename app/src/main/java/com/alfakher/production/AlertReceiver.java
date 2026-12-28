@@ -69,6 +69,10 @@ public class AlertReceiver extends BroadcastReceiver {
         handleKey(ctx, "last_batch", o.optString("bkey", ""), o.optString("btitle", ""), o.optString("btext", ""));
         // foremen: messages from the planner
         handleKey(ctx, "last_pmsg", o.optString("fkey", ""), o.optString("ftitle", ""), o.optString("ftext", ""));
+        // SAFETY: non-stop siren until the officer presses "I'm coming" in the app (the PC then sends siren = 0)
+        if (o.optInt("siren", 0) == 1) { if (!SirenService.on) SirenService.start(ctx, o.optString("stitle", "🚨 SAFETY ALERT"), o.optString("stext", "")); }
+        else SirenService.stop(ctx);
+        p.edit().putInt("poll_s", Math.max(10, Math.min(120, o.optInt("poll", 60)))).apply();
         // Quality: keeps ringing every 2 minutes while batch requests are still waiting for an answer
         int pending = o.optInt("pending", 0);
         long now = System.currentTimeMillis();
