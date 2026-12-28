@@ -67,6 +67,41 @@ public class AlertReceiver extends BroadcastReceiver {
         handle(ctx, o.optString("key", ""), title, o.optString("text_ar", "") + "\n" + o.optString("text_en", ""));
         // personal channel: batch requests for Quality, answers for the foreman who asked
         handleKey(ctx, "last_batch", o.optString("bkey", ""), o.optString("btitle", ""), o.optString("btext", ""));
+        // foremen: messages from the planner
+        handleKey(ctx, "last_pmsg", o.optString("fkey", ""), o.optString("ftitle", ""), o.optString("ftext", ""));
+        // Quality: keeps ringing every 2 minutes while batch requests are still waiting for an answer
+        int pending = o.optInt("pending", 0);
+        long now = System.currentTimeMillis();
+        if (pending > 0) {
+            if (now - p.getLong("last_nag", 0) >= 2 * 60 * 1000) {
+                p.edit().putLong("last_nag", now).apply();
+                urgent(ctx, o.optString("ptitle", "Batch requests waiting"), o.optString("ptext", ""));
+            }
+        } else if (p.getLong("last_nag", 0) != 0) {
+            p.edit().putLong("last_nag", 0).apply();
+            ((NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(4242);
+        }
+    }
+
+    static final String URGENT = "prod_urgent_v1";
+    /** loud alarm-style alert that replaces itself (one notification), used for Quality's waiting batch requests */
+    static void urgent(Context ctx, String title, String text) {
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        long[] vib = new long[]{0, 800, 300, 800, 300, 800, 300, 1200};
+        android.net.Uri snd = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+        if (snd == null) snd = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationChannel ch = new NotificationChannel(URGENT, "طلبات الخلطات العاجلة · Waiting batch requests", NotificationManager.IMPORTANCE_HIGH);
+            ch.enableVibration(true); ch.setVibrationPattern(vib); ch.setBypassDnd(true);
+            ch.setSound(snd, new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build());
+            nm.createNotificationChannel(ch);
+        }
+        PendingIntent open = PendingIntent.getActivity(ctx, 5, new Intent(ctx, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(ctx, URGENT) : new Notification.Builder(ctx);
+        b.setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setContentTitle(title).setContentText(text)
+         .setStyle(new Notification.BigTextStyle().bigText(text)).setAutoCancel(true).setContentIntent(open).setCategory(Notification.CATEGORY_ALARM);
+        if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_MAX).setVibrate(vib).setSound(snd);
+        nm.notify(4242, b.build());
     }
 
     // shows the alert once per new key; the first key ever seen is only remembered (no old alerts on install)
